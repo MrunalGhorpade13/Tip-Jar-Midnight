@@ -1,0 +1,25 @@
+{
+  "name": "@tip-jar/contract",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "compile": "compact compile src/tipjar.compact --output managed",
+    "deploy": "ts-node -P tsconfig.json scripts/deploy.ts"
+  },
+  "dependencies": {
+    "@midnight-ntwrk/compact-runtime": "^0.14.0",
+    "@midnight-ntwrk/midnight-js-contracts": "^0.2.0",
+    "@midnight-ntwrk/midnight-js-fetch-zk-config-provider": "^0.2.0",
+    "@midnight-ntwrk/midnight-js-http-client-proof-provider": "^0.2.0",
+    "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "^0.2.0",
+    "@midnight-ntwrk/midnight-js-level-private-state-provider": "^0.2.0",
+    "@midnight-ntwrk/midnight-js-network-id": "^0.2.0",
+    "@midnight-ntwrk/midnight-js-types": "^0.2.0",
+    "level": "^8.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.4.5"
+  }
+}

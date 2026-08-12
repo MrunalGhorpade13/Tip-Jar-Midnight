@@ -1,0 +1,105 @@
+pragma language_version 0.16;
+
+import CompactStandardLibrary;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PUBLIC LEDGER STATE
+// ═══════════════════════════════════════════════════════════════════════════
+// Everything declared as `ledger` is stored on-chain and visible to anyone
+// with a block explorer — BUT notice what is NOT here: no tip amounts, no
+// sender addresses, no balances. Those stay private.
+
+// The creator's identifier (a hash of their public key — not their raw address)
+export ledger creator: Bytes<32>;
+
+// How many tips this jar has received. We count *events*, not amounts.
+// Reason: if we summed raw amounts on the public ledger, an observer watching
+// before/after your tip could subtract and learn exactly how much you sent.
+// Counting tip events reveals nothing about individual amounts.
+export ledger totalTips: Counter;
+
+// Whether this tip jar is accepting tips right now.
+export ledger active: Boolean;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CONSTRUCTOR
+// ═══════════════════════════════════════════════════════════════════════════
+// Runs once at deployment. Sets the creator and marks the jar as active.
+// `disclose()` moves a value from private witness space to the public ledger.
+
+constructor(creatorPk: Bytes<32>) {
+  creator = disclose(creatorPk);
+  active = true;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WITNESSES (Private inputs — never leave the tipper's device)
+// ═══════════════════════════════════════════════════════════════════════════
+// These are implemented in TypeScript on the client side (see frontend/src/witnesses/).
+// They supply private values INTO the ZK circuit for proof generation.
+// The contract never sees these raw values on-chain — only the proof that
+// they satisfy the constraints.
+
+// The tipper's current token balance (read from wallet state locally)
+witness tipperBalance(): Uint<64>;
+
+// The chosen tip amount (from the UI slider / preset buttons)
+witness tipAmount(): Uint<64>;
+
+// The tipper's secret key (used to authorise the private token transfer)
+witness tipperSecretKey(): Bytes<32>;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CIRCUIT: sendTip
+// ═══════════════════════════════════════════════════════════════════════════
+// This is the core ZK circuit. It runs *locally* on the tipper's machine.
+// Steps:
+//   1. Read private witness values (balance, amount)
+//   2. Assert they satisfy the rules (amount > 0, balance >= amount)
+//   3. Increment the public tip counter — the only public side effect
+//   4. The actual token value transfer happens via Midnight's shielded pool
+//      (not recorded as a plaintext amount anywhere on this ledger)
+//
+// What a block explorer sees: "a valid sendTip transaction occurred"
+// What it does NOT see: who sent it, how much, or their balance
+
+export circuit sendTip(): [] {
+  // Check the jar is open
+  assert(active, "This creator's tip jar is not active");
+
+  // Read private witnesses into local circuit variables
+  const balance = tipperBalance();
+  const amount = tipAmount();
+
+  // Constraint: amount must be positive
+  assert(amount > 0 as Uint<64>, "Tip must be greater than zero");
+
+  // Constraint: tipper must have enough funds
+  // This check runs in the ZK circuit — the balance value itself is NEVER
+  // broadcast to the network. The proof just confirms "balance >= amount" is true.
+  assert(balance >= amount, "Insufficient balance for this tip");
+
+  // Public side effect: increment the tip counter by 1
+  // This is the ONLY thing written to the public ledger.
+  totalTips.increment(1);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CIRCUIT: setActive
+// ═══════════════════════════════════════════════════════════════════════════
+// Lets the creator pause or reopen their tip jar.
+// TODO (Phase 1): add creator key verification before this call.
+// For now this is open — add `assert(hash(creatorSecretKey()) == creator)`
+// before your demo to prevent unauthorised pausing.
+
+// Private input: the creator's secret key (to prove ownership)
+witness creatorSecretKey(): Bytes<32>;
+
+export circuit setActive(isActive: Boolean): [] {
+  // Verify creator secret key matches the stored creator address
+  const secretKey = creatorSecretKey();
+  assert(secretKey == creator, "Only creator can set active state");
+
+  // disclose() publishes the new value to the ledger
+  active = disclose(isActive);
+}

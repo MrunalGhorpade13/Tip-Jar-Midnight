@@ -1,0 +1,35 @@
+{
+  "name": "frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.0.5",
+    "typescript": "~6.0.2",
+    "vite": "^8.2.0"
+  },
+  "dependencies": {
+    "@midnight-ntwrk/compact-runtime": "^0.14.0",
+    "@midnight-ntwrk/midnight-js-contracts": "^0.2.0",
+    "@midnight-ntwrk/midnight-js-fetch-zk-config-provider": "^0.2.0",
+    "@midnight-ntwrk/midnight-js-http-client-proof-provider": "^0.2.0",
+    "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "^0.2.0",
+    "@midnight-ntwrk/midnight-js-level-private-state-provider": "^0.2.0",
+    "@midnight-ntwrk/midnight-js-network-id": "^0.2.0",
+    "@midnight-ntwrk/midnight-js-types": "^0.2.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "framer-motion": "^13.0.0",
+    "lucide-react": "^1.30.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "tailwindcss": "^4.3.3"
+  }
+}
+
